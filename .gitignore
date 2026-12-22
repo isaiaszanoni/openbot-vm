@@ -1,0 +1,51 @@
+# ==============================================================================
+# Imagens de VM, ISOs e discos gerados localmente
+# ==============================================================================
+seed.iso
+*.iso
+*.img
+*.qcow2
+*.vdi
+*.vmdk
+*.ova
+*.ovf
+*.box
+
+# ==============================================================================
+# Segredos, chaves SSH e variáveis de ambiente
+# ==============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.ppk
+id_rsa*
+id_ed25519*
+authorized_keys
+secrets/
+*.secret
+
+# Sobrescritas locais do Cloud-init (caso queira manter sua chave fora do Git)
+user-data.local.yaml
+cloud-init/user-data.local.yaml
+*.local.yaml
+
+# ==============================================================================
+# Logs e arquivos temporários
+# ==============================================================================
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+tmp/
+
+# ==============================================================================
+# Sistema Operacional e Editores
+# ==============================================================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.code-workspace

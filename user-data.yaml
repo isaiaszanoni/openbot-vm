@@ -1,0 +1,124 @@
+#cloud-config
+# ==============================================================================
+# Cloud-init (NoCloud) — VM Ubuntu Dev + OpenCode CLI (Isolamento Local)
+# ==============================================================================
+# IMPORTANTE: Substitua o placeholder de chave SSH abaixo pela sua chave pública
+# antes de gerar a seed.iso ou subir a VM (ex: cat ~/.ssh/id_ed25519.pub).
+
+hostname: vm-opencode-dev
+manage_etc_hosts: true
+timezone: America/Sao_Paulo
+locale: pt_BR.UTF-8
+
+package_update: true
+package_upgrade: true
+
+users:
+  - name: dev
+    gecos: Desenvolvedor OpenCode
+    groups: [sudo, docker, adm]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+    # Senha inicial apenas para login gráfico/xRDP — altere no primeiro acesso com `passwd`
+    plain_text_passwd: "dev1234"
+    ssh_authorized_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII1SPKlZcr5jCxCaQojLuGMaLF1kB9jU0cXZrHtgfDlZ isaiasz.mus@gmail.com
+
+packages:
+  - apt-transport-https
+  - ca-certificates
+  - curl
+  - gnupg
+  - lsb-release
+  - git
+  - build-essential
+  - unzip
+  - jq
+  - htop
+  - tmux
+  - zram-tools
+  # Interface gráfica leve (XFCE) + acesso remoto RDP (xRDP)
+  - xfce4
+  - xfce4-goodies
+  - xrdp
+  - dbus-x11
+  - firefox
+
+write_files:
+  - path: /etc/default/zramswap
+    permissions: '0644'
+    content: |
+      # Compactação em RAM para máquinas modestas
+      ALGO=lz4
+      PERCENT=50
+      PRIORITY=100
+
+  - path: /home/dev/.xsession
+    permissions: '0644'
+    content: |
+      xfce4-session
+
+  - path: /etc/profile.d/opencode-path.sh
+    permissions: '0644'
+    content: |
+      export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
+
+  - path: /home/dev/BEM-VINDO.txt
+    permissions: '0644'
+    content: |
+      ================================================================
+      Ambiente VM Ubuntu + OpenCode CLI provisionado com sucesso!
+      ================================================================
+      Ferramentas instaladas:
+        - Docker Engine + Docker Compose plugin
+        - Node.js LTS + npm
+        - Visual Studio Code
+        - OpenCode CLI (modelos via API na nuvem — sem Ollama local)
+        - XFCE Desktop + xRDP (porta 3389) + zram ativo
+
+      Primeiros passos recomendados:
+        1. Altere a senha padrão do usuário dev: passwd
+        2. Configure suas chaves de API do OpenCode/provedores na nuvem
+        3. Teste: docker --version && node -v && opencode --version
+      ================================================================
+
+runcmd:
+  # Ajustar dono dos arquivos do usuário dev
+  - chown -R dev:dev /home/dev
+
+  # Ativar zram
+  - systemctl enable --now zramswap || true
+
+  # Configurar xRDP para usar XFCE
+  - adduser xrdp ssl-cert || true
+  - systemctl enable --now xrdp
+
+  # Instalar Docker (repositório oficial)
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+  - chmod a+r /etc/apt/keyrings/docker.gpg
+  - bash -c 'echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list'
+  - apt-get update
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - systemctl enable --now docker
+  - usermod -aG docker dev
+
+  # Instalar Node.js LTS (22.x via NodeSource)
+  - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  - apt-get install -y nodejs
+
+  # Instalar Visual Studio Code (repositório oficial Microsoft)
+  - curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /etc/apt/keyrings/packages.microsoft.gpg
+  - chmod a+r /etc/apt/keyrings/packages.microsoft.gpg
+  - bash -c 'echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/packages.microsoft.gpg] https://packages.microsoft.com/repos/code stable main" > /etc/apt/sources.list.d/vscode.list'
+  - apt-get update
+  - apt-get install -y code
+
+  # Instalar OpenCode CLI (sem Ollama — inferência via nuvem/API)
+  - su - dev -c "curl -fsSL https://opencode.ai/install | bash || npm install -g opencode-ai"
+
+  # Criar diretório de projetos
+  - su - dev -c "mkdir -p ~/projetos"
+
+final_message: "VM Ubuntu + OpenCode CLI pronta em $UPTIME segundos! Conecte via SSH ou RDP (porta 3389)."

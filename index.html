@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manual — Automação VM Ubuntu + OpenCode CLI</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #171a23;
+      --surface-2: #1f2430;
+      --border: #2a3040;
+      --text: #e6e9ef;
+      --muted: #9aa4b2;
+      --accent: #d4a64a;
+      --accent-soft: rgba(212, 166, 74, 0.14);
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --code-bg: #0b0d12;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+    header {
+      background: linear-gradient(135deg, #171a23 0%, #1c1f2b 100%);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 28px 30px;
+      margin-bottom: 28px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 1.9rem;
+      line-height: 1.25;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+    h2 {
+      margin-top: 36px;
+      margin-bottom: 14px;
+      font-size: 1.35rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      color: #fff;
+    }
+    h3 {
+      margin-top: 20px;
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+      color: var(--accent);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 18px 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card strong {
+      display: block;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+    .card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-size: 0.9rem;
+      color: #dbe4f0;
+    }
+    code {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.9em;
+    }
+    p code, li code, td code {
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #f3d288;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      background: var(--surface);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.94rem;
+    }
+    th {
+      background: var(--surface-2);
+      color: #fff;
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    .callout {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-size: 0.95rem;
+    }
+    .callout.warn { border-left-color: var(--warn); }
+    .callout.ok { border-left-color: var(--ok); }
+    ol, ul { padding-left: 22px; }
+    li { margin-bottom: 8px; }
+    footer {
+      margin-top: 48px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">Infra as Code Local • Cloud-init</span>
+      <h1>Manual de Automação — VM Ubuntu + OpenCode CLI</h1>
+      <p>Guia passo a passo para subir uma VM Ubuntu 24.04 isolada, com interface gráfica leve (XFCE), Docker, Node.js, VS Code e OpenCode CLI em poucos minutos.</p>
+    </header>
+
+    <h2>1. O que vem pronto neste pacote</h2>
+    <div class="grid">
+      <div class="card">
+        <strong>user-data.yaml</strong>
+        <p>Script declarativo <code>#cloud-config</code> que configura idioma pt-BR, usuário <code>dev</code>, XFCE + xRDP, Docker, Node 22 LTS, VS Code, OpenCode CLI e zram.</p>
+      </div>
+      <div class="card">
+        <strong>meta-data.yaml</strong>
+        <p>Identificação da instância exigida pelo provedor <code>NoCloud</code> para criar a ISO de boot.</p>
+      </div>
+      <div class="card">
+        <strong>iniciar-vm.sh</strong>
+        <p>Cria e provisiona a VM automaticamente no <strong>Multipass</strong> com CPU, RAM e disco configuráveis.</p>
+      </div>
+      <div class="card">
+        <strong>gerar-seed.sh</strong>
+        <p>Valida o schema do Cloud-init e gera o arquivo <code>seed.iso</code> para uso no VirtualBox ou KVM/libvirt.</p>
+      </div>
+    </div>
+
+    <div class="callout ok">
+      <strong>Sem Ollama local:</strong> este ambiente foi otimizado para usar modelos na nuvem via APIs no OpenCode CLI / OpenBot, economizando dezenas de GB de disco e muita memória RAM na sua máquina pessoal.
+    </div>
+
+    <h2>2. Requisitos de Hardware (RAM e Disco)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Perfil</th>
+          <th>RAM no Host</th>
+          <th>RAM na VM</th>
+          <th>Disco na VM</th>
+          <th>O que roda com folga</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Mínimo funcional</strong></td>
+          <td>8 GB</td>
+          <td>4 GB</td>
+          <td>25 GB</td>
+          <td>XFCE leve, OpenCode CLI, Node.js e 1–2 containers Docker leves.</td>
+        </tr>
+        <tr>
+          <td><strong>Recomendado</strong></td>
+          <td>16 GB</td>
+          <td>6 GB a 8 GB</td>
+          <td>30 GB+</td>
+          <td>XFCE, VS Code, múltiplos containers Docker (API + banco + cache) e OpenBot simultâneos.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Passo a Passo Rápido (com Multipass)</h2>
+    <ol>
+      <li>
+        <strong>Instale o Multipass no seu Ubuntu host:</strong>
+        <pre><code>sudo snap install multipass</code></pre>
+      </li>
+      <li>
+        <strong>Pegue sua chave pública SSH:</strong>
+        <pre><code>cat ~/.ssh/id_ed25519.pub</code></pre>
+        Se ainda não tiver uma chave, gere com <code>ssh-keygen -t ed25519</code>.
+      </li>
+      <li>
+        <strong>Atualize o <code>user-data.yaml</code>:</strong> abra o arquivo e substitua o texto <code>SUBSTITUA_PELA_SUA_CHAVE_PUBLICA_AQUI</code> pela sua chave pública.
+      </li>
+      <li>
+        <strong>Execute o script para subir a VM:</strong>
+        <pre><code>chmod +x iniciar-vm.sh gerar-seed.sh
+./iniciar-vm.sh opencode-dev 4 6G 30G</code></pre>
+        <em>Dica:</em> se sua máquina tem 8 GB de RAM no total, use <code>./iniciar-vm.sh opencode-dev 2 4G 25G</code>.
+      </li>
+      <li>
+        <strong>Altere a senha inicial do usuário <code>dev</code> (usada no acesso gráfico RDP):</strong>
+        <pre><code>multipass exec opencode-dev -- sudo passwd dev</code></pre>
+      </li>
+    </ol>
+
+    <h2>4. Como acessar a VM</h2>
+    <h3>Via Terminal (SSH ou Multipass)</h3>
+    <pre><code>multipass shell opencode-dev
+# ou direto por SSH:
+ssh dev@IP_DA_VM</code></pre>
+
+    <h3>Via Interface Gráfica (XFCE + xRDP)</h3>
+    <p>Abra um cliente RDP (como o <strong>Remmina</strong> no Ubuntu ou <strong>Área de Trabalho Remota</strong> no Windows) e conecte no endereço <code>IP_DA_VM:3389</code> usando o usuário <code>dev</code> e a senha que você definiu.</p>
+
+    <h3>Dica de Economia Máxima de RAM: VS Code Remote-SSH</h3>
+    <p>Se quiser economizar ainda mais RAM, você pode manter o VS Code aberto no seu sistema principal e conectar na VM via extensão <strong>Remote - SSH</strong>. Todo o código, terminal, Docker e OpenCode CLI continuam isolados dentro da VM.</p>
+
+    <h2>5. Uso Alternativo no VirtualBox ou KVM (via seed.iso)</h2>
+    <pre><code>sudo apt install cloud-image-utils
+./gerar-seed.sh</code></pre>
+    <p>O script valida o <code>user-data.yaml</code> e cria o arquivo <code>seed.iso</code>. Basta anexar essa ISO como disco óptico em uma VM criada a partir de uma <strong>Ubuntu Cloud Image</strong>.</p>
+
+    <h2>6. Boas Práticas de Segurança</h2>
+    <div class="callout warn">
+      <ul>
+        <li><strong>Nunca coloque chaves de API</strong> dentro do <code>user-data.yaml</code> — configure-as apenas dentro da VM já criada.</li>
+        <li><strong>Não compartilhe sua pasta <code>/home</code> inteira</strong> do host com a VM; compartilhe apenas uma pasta específica de projetos, se necessário.</li>
+        <li><strong>Crie um snapshot limpo</strong> assim que a VM terminar o primeiro provisionamento para poder restaurar o ambiente em segundos.</li>
+      </ul>
+    </div>
+
+    <footer>
+      Pacote de Automação Local • Ubuntu 24.04 + Cloud-init + OpenCode CLI
+    </footer>
+  </div>
+</body>
+</html>
